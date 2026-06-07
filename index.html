@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ferris Wheel Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial,sans-serif}
+#game{width:100%;height:100%;position:relative}
+#axis{position:absolute;left:50%;top:50%}
+#rotator{position:absolute;width:0;height:0}
+.spin{animation:wheel 12s linear infinite}
+@keyframes wheel{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.cabin{position:absolute;width:120px;height:120px;transform:translate(-50%,-50%);cursor:pointer}
+.cabin img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.cabin.solved{filter:blur(4px) grayscale(100%);opacity:.45;pointer-events:none}
+#stats{position:absolute;top:15px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;padding:10px 20px;border-radius:30px;font-weight:bold;z-index:10}
+#quizModal{display:none;position:absolute;inset:0;background:rgba(0,0,0,.75);justify-content:center;align-items:center;z-index:100}
+.modal{background:#fff;padding:25px;border-radius:20px;width:450px;max-width:90%;text-align:center}
+.question{font-size:28px;font-weight:bold;margin-bottom:20px}
+.answerBtn{display:block;width:100%;margin:10px 0;padding:15px;font-size:22px;border:none;border-radius:12px;cursor:pointer}
+#message{margin-top:15px;font-size:22px;font-weight:bold}
+#finish{display:none;position:absolute;inset:0;background:rgba(0,0,0,.85);color:#fff;justify-content:center;align-items:center;flex-direction:column;font-size:42px;font-weight:bold;z-index:200}
+#restartBtn{margin-top:20px;padding:15px 30px;font-size:24px;cursor:pointer;border:none;border-radius:12px}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="stats">Score: <span id="score">0</span> / 9</div>
+<div id="axis"><div id="rotator" class="spin"></div></div>
+
+<div id="quizModal">
+<div class="modal">
+<div id="question" class="question"></div>
+<div id="answers"></div>
+<div id="message"></div>
+</div>
+</div>
+
+<div id="finish">
+<div>🎉 Congratulations!</div>
+<div id="finalScore"></div>
+<button id="restartBtn" onclick="location.reload()">Start Again</button>
+</div>
+
+</div>
+
+<script>
+const images=[
+"https://i.ibb.co/4wD7mrJb/67.png",
+"https://i.ibb.co/RTXDtMhd/68.png",
+"https://i.ibb.co/wNJTJ6Z2/69.png"
+];
+
+const questions=[
+{q:"sit",c:0},
+{q:"hit",c:0},
+{q:"fit",c:0},
+{q:"bit",c:0},
+{q:"lip",c:0},
+{q:"dip",c:0},
+{q:"sip",c:0},
+{q:"zip",c:0},
+{q:"cat",c:0}
+];
+
+const rotator=document.getElementById("rotator");
+let score=0;
+
+function build(){
+const radius=180;
+
+questions.forEach((q,i)=>{
+ const cabin=document.createElement("div");
+ cabin.className="cabin";
+ cabin.dataset.question=i;
+
+ const img=document.createElement("img");
+ img.src=images[i%images.length];
+ cabin.appendChild(img);
+
+ const angle=(i/questions.length)*Math.PI*2;
+ cabin.style.left=(Math.cos(angle)*radius)+"px";
+ cabin.style.top=(Math.sin(angle)*radius)+"px";
+
+ cabin.onclick=()=>openQuestion(cabin);
+ rotator.appendChild(cabin);
+});
+}
+
+function keepCabinsStraight(){
+ const t=getComputedStyle(rotator).transform;
+ if(t && t!=="none"){
+  const m=t.match(/matrix\((.+)\)/);
+  if(m){
+   const v=m[1].split(",");
+   const angle=Math.atan2(v[1],v[0])*180/Math.PI;
+   document.querySelectorAll(".cabin img").forEach(img=>{
+    img.style.transform=`rotate(${-angle}deg)`;
+   });
+  }
+ }
+ requestAnimationFrame(keepCabinsStraight);
+}
+
+function openQuestion(cabin){
+ rotator.classList.remove("spin");
+ quizModal.style.display="flex";
+ message.textContent="";
+
+ const q=questions[+cabin.dataset.question];
+ let firstTry=true;
+
+ question.textContent=q.q;
+ answers.innerHTML="";
+
+ ["Correct","Wrong"].forEach((txt,index)=>{
+  const btn=document.createElement("button");
+  btn.className="answerBtn";
+  btn.textContent=txt;
+
+  btn.onclick=()=>{
+
+   if(index===q.c){
+
+    if(firstTry){
+      score++;
+      scoreEl.textContent=score;
+    }
+
+    cabin.classList.add("solved");
+    message.textContent="Correct!";
+
+    setTimeout(()=>{
+      quizModal.style.display="none";
+
+      if(document.querySelectorAll(".cabin.solved").length===questions.length){
+        finish.style.display="flex";
+        finalScore.textContent=`Score: ${score} / ${questions.length}`;
+      }else{
+        rotator.classList.add("spin");
+      }
+    },800);
+
+   }else{
+    firstTry=false;
+    message.textContent="Try Again";
+    btn.style.background="#ffb0b0";
+   }
+  };
+
+  answers.appendChild(btn);
+ });
+}
+
+const quizModal=document.getElementById("quizModal");
+const question=document.getElementById("question");
+const answers=document.getElementById("answers");
+const message=document.getElementById("message");
+const scoreEl=document.getElementById("score");
+const finish=document.getElementById("finish");
+const finalScore=document.getElementById("finalScore");
+
+build();
+keepCabinsStraight();
+</script>
+</body>
+</html>
